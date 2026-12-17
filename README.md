@@ -28,7 +28,7 @@ Unofficial fork of the Discord channel plugin from [`anthropics/claude-plugins-o
 
 ## Prerequisites
 
-- [Bun](https://bun.sh) — `curl -fsSL https://bun.sh/install | bash`
+- [Bun](https://bun.sh) 1.3.10 (pinned in `package.json`) — `curl -fsSL https://bun.sh/install | bash -s "bun-v1.3.10"`
 - [Claude Code](https://claude.ai/code) — `npm install -g @anthropic-ai/claude-code`
 - A Discord bot token (see setup below)
 
@@ -64,8 +64,10 @@ Open the generated URL and add the bot to your server.
 ```sh
 git clone https://github.com/Tmauc/claude-discord-multi-agent
 cd claude-discord-multi-agent
-bun install
+bun install --frozen-lockfile
 ```
+
+Dependencies are locked: the `start` and `orchestrator` scripts also install from `bun.lock` at every launch, and fail if it does not match `package.json`. After changing a dependency, run `bun install` and commit `bun.lock`. npm is refused, dependency install scripts never run, and `bunfig.toml` keeps out versions published less than 7 days ago. For an urgent security fix, add the package to `minimumReleaseAgeExcludes` in `bunfig.toml`, and remove it once the version is 7 days old.
 
 ### 4. Save the bot token
 
