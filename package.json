@@ -30,7 +30,10 @@
     "check-permissions": "bun scripts/check-permissions.ts"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.0.0",
-    "discord.js": "^14.14.0"
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "discord.js": "^14.28.1"
+  },
+  "overrides": {
+    "@hono/node-server": "^2.1.3"
   }
 }

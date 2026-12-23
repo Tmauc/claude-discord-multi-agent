@@ -8,6 +8,7 @@ import { buildBwrapArgs, BUN_BIN, REPO_ROOT, runIsolated, withTempDir } from './
 // Child bootstrap that starts the real exported mcp server over StdioServerTransport
 // while pointing discord.js REST at a loopback fake server inside --unshare-net.
 const MCP_CHILD_SCRIPT = `
+import { ClientUser } from 'discord.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { mcp, client } from './server.ts'
 
@@ -15,6 +16,7 @@ const ALLOWED_DM = '100000000000000001'
 const DENIED_DM  = '200000000000000001'
 const ALLOWED_USER = '111111111111111111'
 const DENIED_USER  = '222222222222222222'
+const BOT_USER     = '999999999999999999'
 
 const fakeDiscord = Bun.serve({
   hostname: '127.0.0.1',
@@ -37,6 +39,13 @@ const fakeDiscord = Bun.serve({
   },
 })
 
+// discord.js >=14.28 DMChannel.recipientId reads client.user.id, so populate a bot user as READY does.
+;(client as unknown as { user: ClientUser }).user = new ClientUser(client, {
+  id: BOT_USER,
+  username: 'test-bot',
+  discriminator: '0',
+  bot: true,
+})
 client.rest.options.api = \`http://127.0.0.1:\${fakeDiscord.port}/api\`
 client.rest.options.version = '10'
 client.rest.setToken('fake.token.value')
