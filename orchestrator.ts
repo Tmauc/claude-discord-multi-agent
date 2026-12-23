@@ -90,7 +90,7 @@ function readAccessFile(): AccessFile {
 
 function writeAccessFile(a: AccessFile): void {
   mkdirSync(STATE_DIR, { recursive: true })
-  writeFileSync(ACCESS_FILE, JSON.stringify(a, null, 2) + '\n')
+  writeFileSync(ACCESS_FILE, JSON.stringify(a, null, 2) + '\n', { mode: 0o600 })
 }
 
 function registerChannelAccess(channelId: string): void {

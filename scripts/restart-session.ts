@@ -11,7 +11,7 @@ import { readStateFile, writeStateFile, tmuxName, tmuxKill, tmuxHasSession } fro
 
 const [channelId] = process.argv.slice(2)
 
-if (!channelId) {
+if (!/^\d+$/.test(channelId ?? '')) {
   console.error('Usage: bun scripts/restart-session.ts <channel-id>')
   process.exit(1)
 }
