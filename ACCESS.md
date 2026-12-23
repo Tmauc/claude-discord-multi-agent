@@ -50,7 +50,7 @@ Guild channels are off by default. Opt each one in individually, keyed on the **
 /discord:access group add 846209781206941736
 ```
 
-With the default `requireMention: true`, the bot responds only when @mentioned or replied to. Pass `--no-mention` to process every message in the channel, or `--allow id1,id2` to restrict which members can trigger it.
+With the default `requireMention: true`, the bot responds only when @mentioned or replied to. Pass `--no-mention` to process every message in the channel, or `--allow id1,id2` to choose which members can trigger it. Without `--allow`, only the people of the global allowlist can. Approving a permission request always needs the global allowlist.
 
 ```
 /discord:access group add 846209781206941736 --no-mention
@@ -120,7 +120,7 @@ Configure outbound behavior with `/discord:access set <key> <value>`.
     "846209781206941736": {
       // true: respond only to @mentions and replies.
       "requireMention": true,
-      // Restrict triggers to these senders. Empty = any member (subject to requireMention).
+      // Restrict triggers to these senders. Empty = the people of the global allowFrom above, never any member.
       "allowFrom": []
     }
   },

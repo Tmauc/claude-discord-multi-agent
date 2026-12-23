@@ -74,7 +74,7 @@ export function readAccessFile(): AccessFile {
 
 export function writeAccessFile(a: AccessFile): void {
   mkdirSync(STATE_DIR, { recursive: true })
-  writeFileSync(ACCESS_FILE, JSON.stringify(a, null, 2) + '\n')
+  writeFileSync(ACCESS_FILE, JSON.stringify(a, null, 2) + '\n', { mode: 0o600 })
 }
 
 // ─── State file ───────────────────────────────────────────────────────────────

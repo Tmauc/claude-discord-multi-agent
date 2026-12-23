@@ -166,7 +166,7 @@ describe('ACCESS.md rules enforced by gate() and assertSendable()', () => {
     const res = await runAccessScenario(
       {
         dmPolicy: 'allowlist',
-        allowFrom: [],
+        allowFrom: ['u1'],
         mentionPatterns: ['^hey claude\\b'],
         groups: {
           gMention: { requireMention: true, allowFrom: [] },
@@ -183,6 +183,7 @@ describe('ACCESS.md rules enforced by gate() and assertSendable()', () => {
           pattern: (await gate(guildMsg('u1', 'gMention', { content: 'hey claude help' }))).action,
           replyToBot: (await gate(guildMsg('u1', 'gMention', { replyTo: 'bot-msg-1' }))).action,
           threadPattern: (await gate(guildMsg('u1', 'gMention', { thread: true, threadId: 't1', content: 'hey claude' }))).action,
+          stranger: (await gate(guildMsg('u2', 'gMention', { content: 'hey claude help' }))).action,
           openAllowed: (await gate(guildMsg('u-ok', 'gOpen'))).action,
           openDenied: (await gate(guildMsg('u-no', 'gOpen'))).action,
         }))
@@ -195,16 +196,29 @@ describe('ACCESS.md rules enforced by gate() and assertSendable()', () => {
       pattern: 'deliver',
       replyToBot: 'deliver',
       threadPattern: 'deliver',
+      stranger: 'drop',
       openAllowed: 'deliver',
       openDenied: 'drop',
     })
+  })
+
+  test('a channel the orchestrator registered obeys the global allowlist only, and nobody when it is empty', async () => {
+    const groups = { spawned: { requireMention: false, allowFrom: [] } }
+    const script = `
+      ${MSG_HELPER}
+      console.log(JSON.stringify({ owner: (await gate(guildMsg('owner', 'spawned'))).action, member: (await gate(guildMsg('member', 'spawned'))).action }))
+    `
+    const paired = await runAccessScenario({ dmPolicy: 'pairing', allowFrom: ['owner'], groups, pending: {} }, script)
+    expect(JSON.parse(paired.stdout)).toEqual({ owner: 'deliver', member: 'drop' })
+    const nobody = await runAccessScenario({ dmPolicy: 'pairing', allowFrom: [], groups, pending: {} }, script)
+    expect(JSON.parse(nobody.stdout)).toEqual({ owner: 'drop', member: 'drop' })
   })
 
   test('DISCORD_CHANNEL_FILTER isolates channels and static mode downgrades pairing', async () => {
     const filtered = await runAccessScenario(
       {
         dmPolicy: 'allowlist',
-        allowFrom: [],
+        allowFrom: ['u1'],
         groups: {
           c1: { requireMention: false, allowFrom: [] },
           c2: { requireMention: false, allowFrom: [] },

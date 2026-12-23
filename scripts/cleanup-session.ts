@@ -20,7 +20,7 @@ import { join } from 'path'
 
 const [channelId] = process.argv.slice(2)
 
-if (!channelId) {
+if (!/^\d+$/.test(channelId ?? '')) {
   console.error('Usage: bun scripts/cleanup-session.ts <channel-id>')
   process.exit(1)
 }

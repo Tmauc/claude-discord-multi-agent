@@ -175,7 +175,7 @@ tmux attach -t discord-<channel_id>
 | `DISCORD_MAX_SESSIONS` | `10` | Max concurrent agent sessions |
 | `DISCORD_AGENT_WORKDIR` | `$HOME` | Working directory for spawned Claude sessions |
 | `CLAUDE_BIN` | `claude` | Path to the Claude Code binary |
-| `CLAUDE_FLAGS` | `--dangerously-skip-permissions` | Flags passed to each spawned agent session |
+| `CLAUDE_FLAGS` | `--dangerously-skip-permissions` | Flags passed to each spawned agent session. By default a session runs any command without asking: pair your own account first, an empty allowlist lets nobody in |
 
 ---
 

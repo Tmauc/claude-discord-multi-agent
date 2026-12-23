@@ -19,6 +19,13 @@ describe('scripts/ and orchestrator.ts load and print usage', () => {
     })
   })
 
+  test('a channel id that is not a number is refused before any session or folder is touched', async () => {
+    for (const script of ['cleanup-session', 'stop-session', 'restart-session']) {
+      const r = await runIsolated([`scripts/${script}.ts`, '../../precious'], { timeoutMs: 5000 })
+      expect([r.exitCode, r.stderr.includes('Usage:')]).toEqual([1, true])
+    }
+  })
+
   test('discord-client scripts and orchestrator fail cleanly without token', async () => {
     const cases: Array<[string, string]> = [
       ['scripts/check-permissions.ts', 'DISCORD_BOT_TOKEN required'],

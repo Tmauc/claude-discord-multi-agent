@@ -298,9 +298,11 @@ async function gate(msg: Message): Promise<GateResult> {
     : msg.channelId
   const policy = access.groups[channelId]
   if (!policy) return { action: 'drop' }
-  const groupAllowFrom = policy.allowFrom ?? []
+  // An empty list means the people allowed globally, never everyone in the channel: the orchestrator
+  // registers its channels with an empty list, and the sessions behind them may run without confirmation.
+  const groupAllowFrom = policy.allowFrom?.length ? policy.allowFrom : access.allowFrom
   const requireMention = policy.requireMention ?? true
-  if (groupAllowFrom.length > 0 && !groupAllowFrom.includes(senderId)) {
+  if (!groupAllowFrom.includes(senderId)) {
     return { action: 'drop' }
   }
   if (requireMention && !(await isMentioned(msg, access.mentionPatterns))) {
@@ -893,6 +895,8 @@ async function handleInbound(msg: Message): Promise<void> {
   // (non-allowlisted senders were dropped above), so we trust the reply.
   const permMatch = PERMISSION_REPLY_RE.exec(msg.content)
   if (permMatch) {
+    // Same rule as the buttons: being allowed to write in a channel is not being allowed to approve.
+    if (!result.access.allowFrom.includes(msg.author.id)) return
     void mcp.notification({
       method: 'notifications/claude/channel/permission',
       params: {
