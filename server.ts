@@ -67,14 +67,7 @@ const CHANNEL_FILTER: Set<string> | null = (() => {
   return ids.length > 0 ? new Set(ids) : null
 })()
 
-if (!TOKEN) {
-  process.stderr.write(
-    `discord channel: DISCORD_BOT_TOKEN required\n` +
-    `  set in ${ENV_FILE}\n` +
-    `  format: DISCORD_BOT_TOKEN=MTIz...\n`,
-  )
-  process.exit(1)
-}
+// Boot check happens in main() so importing server.ts for tests does not exit.
 const INBOX_DIR = join(STATE_DIR, 'inbox')
 
 // Last-resort safety net — without these the process dies silently on any
@@ -387,7 +380,7 @@ function checkApprovals(): void {
   }
 }
 
-if (!STATIC) setInterval(checkApprovals, 5000).unref()
+// Polling interval is started in main() so imports leave no active handles.
 
 // Discord caps messages at 2000 chars (hard limit — larger sends reject).
 // Split long replies, preferring paragraph boundaries when chunkMode is
@@ -795,10 +788,7 @@ mcp.setRequestHandler(CallToolRequestSchema, async req => {
   }
 })
 
-await mcp.connect(new StdioServerTransport())
-
-// When Claude Code closes the MCP connection, stdin gets EOF. Without this
-// the gateway stays connected as a zombie holding resources.
+// Stdio transport, signal handlers, and gateway login start only when executed directly.
 let shuttingDown = false
 function shutdown(): void {
   if (shuttingDown) return
@@ -807,10 +797,6 @@ function shutdown(): void {
   setTimeout(() => process.exit(0), 2000)
   void Promise.resolve(client.destroy()).finally(() => process.exit(0))
 }
-process.stdin.on('end', shutdown)
-process.stdin.on('close', shutdown)
-process.on('SIGTERM', shutdown)
-process.on('SIGINT', shutdown)
 
 client.on('error', err => {
   process.stderr.write(`discord channel: client error: ${err}\n`)
@@ -966,7 +952,56 @@ client.once('ready', c => {
   process.stderr.write(`discord channel: gateway connected as ${c.user.tag}${filterInfo}\n`)
 })
 
-client.login(TOKEN).catch(err => {
-  process.stderr.write(`discord channel: login failed: ${err}\n`)
-  process.exit(1)
-})
+async function main(): Promise<void> {
+  if (!TOKEN) {
+    process.stderr.write(
+      `discord channel: DISCORD_BOT_TOKEN required\n` +
+      `  set in ${ENV_FILE}\n` +
+      `  format: DISCORD_BOT_TOKEN=MTIz...\n`,
+    )
+    process.exit(1)
+  }
+
+  if (!STATIC) setInterval(checkApprovals, 5000).unref()
+
+  await mcp.connect(new StdioServerTransport())
+
+  // When Claude Code closes the MCP connection, stdin gets EOF. Without this
+  // the gateway stays connected as a zombie holding resources.
+  process.stdin.on('end', shutdown)
+  process.stdin.on('close', shutdown)
+  process.on('SIGTERM', shutdown)
+  process.on('SIGINT', shutdown)
+
+  client.login(TOKEN).catch(err => {
+    process.stderr.write(`discord channel: login failed: ${err}\n`)
+    process.exit(1)
+  })
+}
+
+export {
+  client,
+  mcp,
+  defaultAccess,
+  readAccessFile,
+  loadAccess,
+  saveAccess,
+  pruneExpired,
+  assertSendable,
+  chunk,
+  safeAttName,
+  formatPermissionSummary,
+  PERMISSION_REPLY_RE,
+  gate,
+  isMentioned,
+  noteSent,
+  fetchAllowedChannel,
+  type Access,
+  type GroupPolicy,
+  type PendingEntry,
+  type GateResult,
+}
+
+if (import.meta.main) {
+  void main()
+}
